@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kest Ai - Powered by Kilo V1</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FDFBF7; /* Claude off-white */
+            color: #2D2D2D; /* Claude dark slate */
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .font-serif-custom {
+            font-family: 'Instrument Serif', serif;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #E5E0D8;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #D4CFC9;
+        }
+
+        /* Masonry Grid */
+        .masonry-grid {
+            column-count: 2;
+            column-gap: 8px;
+        }
+        @media (min-width: 768px) { .masonry-grid { column-count: 3; } }
+        @media (min-width: 1024px) { .masonry-grid { column-count: 4; } }
+        @media (min-width: 1280px) { .masonry-grid { column-count: 5; } }
+        @media (min-width: 1536px) { .masonry-grid { column-count: 6; } }
+
+        .masonry-item {
+            break-inside: avoid;
+            margin-bottom: 8px;
+            position: relative;
+            border-radius: 8px;
+            overflow: hidden;
+            background-color: #F4F0EA;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .masonry-item img {
+            width: 100%;
+            display: block;
+            transition: transform 0.4s ease;
+        }
+
+        .masonry-item:hover img {
+            transform: scale(1.03);
+        }
+
+        .loader-spinner {
+            border: 2px solid #E5E0D8;
+            border-top: 2px solid #D97757; /* Claude terracotta accent */
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Sidebar Navigation Active States */
+        .nav-item {
+            color: #5F5E5B;
+            transition: all 0.2s ease;
+        }
+        .nav-item:hover {
+            background-color: #F4F0EA;
+            color: #2D2D2D;
+        }
+        .nav-item.active {
+            background-color: #F4F0EA;
+            color: #D97757;
+            font-weight: 500;
+        }
+        .nav-item.active i {
+            color: #D97757;
+        }
+
+        /* Focus rings */
+        textarea:focus, input:focus {
+            border-color: #D97757 !important;
+            box-shadow: 0 0 0 2px rgba(217, 119, 87, 0.1) !important;
+        }
+    </style>
+</head>
+<body class="flex h-screen w-full">
+
+    <!-- Sidebar -->
+    <aside class="w-[240px] flex-shrink-0 border-r border-[#E5E0D8] flex flex-col h-full bg-[#FDFBF7] overflow-y-auto z-20 relative">
+        <div class="p-6 pb-4 sticky top-0 bg-[#FDFBF7] z-10">
+            <h1 class="text-3xl font-serif-custom tracking-tight text-[#2D2D2D]">Kest Ai</h1>
+        </div>
+
+        <div class="flex-1 px-4 py-2 space-y-1">
+            <!-- Functional Main Nav -->
+            <button onclick="switchTab('explore')" id="nav-explore" class="nav-item active w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm">
+                <i class="ph ph-compass text-lg"></i>
+                Explore
+            </button>
+            <button onclick="switchTab('create')" id="nav-create" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm">
+                <i class="ph ph-magic-wand text-lg"></i>
+                Create
+            </button>
+            <button onclick="switchTab('edit')" id="nav-edit" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm">
+                <i class="ph ph-pencil-simple text-lg"></i>
+                Edit
+            </button>
+        </div>
+
+        <!-- Bottom Actions -->
+        <div class="px-4 pb-6 pt-2 space-y-1 mt-auto border-t border-[#E5E0D8]">
+            <button onclick="switchTab('settings')" id="nav-settings" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm mt-2">
+                <i class="ph ph-gear text-lg"></i>
+                Settings
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col h-full bg-[#FDFBF7] relative min-w-0">
+        
+        <!-- Top Input Bar -->
+        <header class="h-20 flex items-center px-8 sticky top-0 bg-[#FDFBF7]/90 backdrop-blur z-10 border-b border-transparent transition-colors" id="main-header">
+            <div class="flex-1 max-w-4xl mx-auto flex items-center bg-white border border-[#E5E0D8] rounded-xl shadow-sm h-12 px-4 gap-3 transition-shadow hover:shadow-md">
+                <div class="relative flex items-center justify-center text-[#D97757]">
+                    <i class="ph ph-sparkle text-xl"></i>
+                </div>
+                <input type="text" id="global-prompt" placeholder="Ask Kilo V1 to create something highly realistic..." class="flex-1 bg-transparent border-none outline-none text-sm text-[#2D2D2D] placeholder-[#A09D98] font-light" onkeydown="handleGlobalEnter(event)">
+            </div>
+        </header>
+
+        <!-- View Containers -->
+        <div class="flex-1 overflow-y-auto relative w-full" id="scroll-container">
+            
+            <!-- Explore View (Gallery) -->
+            <div id="view-explore" class="px-8 pb-12 w-full max-w-[1920px] mx-auto">
+                
+                <!-- Empty State / Intro to Kilo V1 -->
+                <div id="explore-empty-state" class="mt-20 flex flex-col items-center justify-center text-center max-w-lg mx-auto">
+                    <div class="w-16 h-16 bg-[#F4F0EA] rounded-2xl flex items-center justify-center text-[#D97757] mb-6 shadow-sm">
+                        <i class="ph ph-aperture text-3xl"></i>
+                    </div>
+                    <h2 class="text-4xl font-serif-custom text-[#2D2D2D] mb-4">Welcome to Kilo V1</h2>
+                    <p class="text-[#5F5E5B] text-base leading-relaxed mb-8">
+                        Kest Ai is powered by the all-new <strong>Kilo V1</strong> model—a massive leap forward in artificial intelligence engineered strictly for stunning, photorealistic outputs rather than standard AI stylings. 
+                        <br><br>
+                        Your generated images will appear here.
+                    </p>
+                    <button onclick="switchTab('create')" class="px-6 py-2.5 bg-[#D97757] text-white rounded-lg hover:bg-[#C46547] transition-colors font-medium text-sm shadow-sm flex items-center gap-2">
+                        <i class="ph ph-magic-wand"></i> Start Creating
+                    </button>
+                </div>
+
+                <div class="masonry-grid" id="gallery-grid">
+                    <!-- Images will be prepended here -->
+                </div>
+            </div>
+
+            <!-- Create View (Text to Image) -->
+            <div id="view-create" class="hidden px-8 pb-12 max-w-4xl mx-auto w-full h-full flex flex-col items-center justify-center min-h-[500px]">
+                <div class="w-full text-center space-y-6">
+                    <h2 class="text-4xl font-serif-custom text-[#2D2D2D] tracking-tight">Create with Kilo V1</h2>
+                    <p class="text-[#5F5E5B] text-sm max-w-lg mx-auto leading-relaxed">Describe your vision. Use the <strong>Improve Prompt</strong> button (<i class="ph ph-sparkle text-[#D97757] inline"></i>) to let our AI automatically enhance your text for maximum photorealism.</p>
+                    
+                    <div class="w-full relative group bg-white rounded-xl shadow-sm border border-[#E5E0D8]">
+                        <textarea id="create-prompt" rows="4" class="w-full p-4 pr-24 rounded-xl border-none outline-none resize-none text-[#2D2D2D] bg-transparent transition-all text-sm placeholder-[#A09D98]" placeholder="A cinematic portrait of..."></textarea>
+                        
+                        <div class="absolute bottom-3 right-3 flex items-center gap-2">
+                            <!-- Improve Prompt Button -->
+                            <button onclick="improvePrompt('create')" class="p-2 text-[#A09D98] hover:text-[#D97757] hover:bg-[#F4F0EA] rounded-lg transition-colors flex items-center justify-center" title="Improve Prompt for Realism">
+                                <i id="create-improve-icon" class="ph ph-sparkle text-lg"></i>
+                            </button>
+                            <!-- Generate Button -->
+                            <button onclick="handleGenerateCreate()" class="bg-[#2D2D2D] text-white p-2 rounded-lg hover:bg-[#404040] transition-colors flex items-center justify-center shadow-sm">
+                                <i class="ph ph-paper-plane-right text-lg"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Generation Status / Result Area -->
+                    <div id="create-result-area" class="w-full mt-8 hidden flex-col items-center gap-5">
+                        <div id="create-loader" class="flex items-center gap-3 text-[#5F5E5B] text-sm font-medium">
+                            <div class="loader-spinner"></div>
+                            Kilo V1 is rendering your image...
+                        </div>
+                        <div class="relative w-full">
+                            <img id="create-output" class="hidden w-full h-auto rounded-xl shadow-md border border-[#E5E0D8] object-cover" />
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <button id="create-save-btn" onclick="saveToGallery('create')" class="hidden px-6 py-2.5 bg-[#F4F0EA] text-[#D97757] font-medium rounded-lg hover:bg-[#E5E0D8] transition-colors text-sm items-center gap-2">
+                                <i class="ph ph-bookmark-simple"></i> Save to Explore
+                            </button>
+                            <button id="create-download-btn" onclick="downloadImage('create')" class="hidden px-6 py-2.5 bg-[#2D2D2D] text-white font-medium rounded-lg hover:bg-[#404040] transition-colors text-sm items-center gap-2 shadow-sm">
+                                <i class="ph ph-download-simple"></i> Download
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Edit View (Image to Image) -->
+            <div id="view-edit" class="hidden px-8 pb-12 max-w-4xl mx-auto w-full h-full flex flex-col items-center justify-center min-h-[500px]">
+                <div class="w-full text-center space-y-6">
+                    <h2 class="text-4xl font-serif-custom text-[#2D2D2D] tracking-tight">Edit with Kilo V1</h2>
+                    <p class="text-[#5F5E5B] text-sm max-w-lg mx-auto leading-relaxed">Upload an image and describe the <strong>specific changes</strong>. Kilo V1 will modify only what you ask for, preserving the rest of the image.</p>
+                    
+                    <div class="w-full flex flex-col md:flex-row gap-6 items-stretch">
+                        
+                        <!-- Upload Box -->
+                        <div class="flex-1 border border-dashed border-[#C4C0B9] rounded-xl bg-white hover:bg-[#F4F0EA] transition-colors relative flex items-center justify-center overflow-hidden min-h-[220px] cursor-pointer shadow-sm" onclick="document.getElementById('edit-file-input').click()">
+                            <input type="file" id="edit-file-input" class="hidden" accept="image/*" onchange="handleImageUpload(event)">
+                            <div id="upload-placeholder" class="text-center p-6 flex flex-col items-center">
+                                <i class="ph ph-upload-simple text-3xl text-[#A09D98] mb-3"></i>
+                                <span class="text-sm font-medium text-[#5F5E5B]">Click to upload base image</span>
+                                <span class="text-xs text-[#A09D98] mt-1">PNG, JPG, WEBP</span>
+                            </div>
+                            <img id="edit-preview-img" class="hidden absolute inset-0 w-full h-full object-cover" />
+                            <button id="edit-remove-img" class="hidden absolute top-3 right-3 bg-[#2D2D2D]/70 text-white p-1.5 rounded-lg hover:bg-[#2D2D2D] backdrop-blur transition-colors" onclick="event.stopPropagation(); removeEditImage();">
+                                <i class="ph ph-x text-sm"></i>
+                            </button>
+                        </div>
+
+                        <!-- Prompt & Actions -->
+                        <div class="flex-1 flex flex-col gap-4">
+                            <div class="w-full flex-1 relative group bg-white rounded-xl shadow-sm border border-[#E5E0D8]">
+                                <textarea id="edit-prompt" class="w-full h-full p-4 pr-12 rounded-xl border-none outline-none resize-none text-[#2D2D2D] bg-transparent transition-all text-sm placeholder-[#A09D98]" placeholder="Describe the realistic edits (e.g., 'Change her hair to blonde')..."></textarea>
+                                <button onclick="improvePrompt('edit')" class="absolute top-3 right-3 p-2 text-[#A09D98] hover:text-[#D97757] hover:bg-[#F4F0EA] rounded-lg transition-colors flex items-center justify-center" title="Improve Prompt for Realism">
+                                    <i id="edit-improve-icon" class="ph ph-sparkle text-lg"></i>
+                                </button>
+                            </div>
+                            <button onclick="handleGenerateEdit()" class="w-full py-3 bg-[#2D2D2D] text-white rounded-xl hover:bg-[#404040] transition-colors font-medium text-sm flex items-center justify-center gap-2 shadow-sm">
+                                <i class="ph ph-magic-wand"></i> Transform Image
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Generation Status / Result Area -->
+                    <div id="edit-result-area" class="w-full mt-8 hidden flex-col items-center gap-5">
+                        <div id="edit-loader" class="flex items-center gap-3 text-[#5F5E5B] text-sm font-medium">
+                            <div class="loader-spinner"></div>
+                            Kilo V1 is processing your edits...
+                        </div>
+                        <img id="edit-output" class="hidden w-full h-auto rounded-xl shadow-md border border-[#E5E0D8] object-cover" />
+                        <div class="flex items-center gap-3">
+                            <button id="edit-save-btn" onclick="saveToGallery('edit')" class="hidden px-6 py-2.5 bg-[#F4F0EA] text-[#D97757] font-medium rounded-lg hover:bg-[#E5E0D8] transition-colors text-sm items-center gap-2">
+                                <i class="ph ph-bookmark-simple"></i> Save to Explore
+                            </button>
+                            <button id="edit-download-btn" onclick="downloadImage('edit')" class="hidden px-6 py-2.5 bg-[#2D2D2D] text-white font-medium rounded-lg hover:bg-[#404040] transition-colors text-sm items-center gap-2 shadow-sm">
+                                <i class="ph ph-download-simple"></i> Download
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Settings View -->
+            <div id="view-settings" class="hidden px-8 pb-12 max-w-3xl mx-auto w-full h-full flex flex-col items-center justify-center">
+                <div class="w-full">
+                    <h2 class="text-4xl font-serif-custom text-[#2D2D2D] mb-8 text-center">Settings</h2>
+                    
+                    <div class="bg-white p-8 rounded-2xl border border-[#E5E0D8] shadow-sm max-w-xl mx-auto">
+                        <div class="mb-6">
+                            <label class="block text-sm font-semibold text-[#2D2D2D] mb-2 flex items-center gap-2">
+                                <i class="ph ph-key text-[#D97757]"></i> Kilo V1 API Key
+                            </label>
+                            <input type="password" id="api-key-input" class="w-full p-3 border border-[#E5E0D8] bg-[#FDFBF7] rounded-lg outline-none text-[#2D2D2D] text-sm focus:border-[#D97757] focus:ring-1 focus:ring-[#D97757]/20 transition-all" placeholder="Enter your custom API Key...">
+                            <p class="text-xs text-[#82807C] mt-3 leading-relaxed">
+                                <strong>Note:</strong> If you are using this inside the active environment, you do not need to provide a key. Only provide your own key if you are running this code externally (e.g., from GitHub or a local file).
+                            </p>
+                        </div>
+                        
+                        <div class="border-t border-[#E5E0D8] pt-6 flex justify-end">
+                            <button onclick="saveSettings()" class="px-6 py-2.5 bg-[#D97757] text-white rounded-lg hover:bg-[#C46547] transition-colors text-sm font-medium shadow-sm flex items-center gap-2">
+                                <i class="ph ph-floppy-disk"></i> Save Configuration
+                            </button>
+                        </div>
+                        
+                        <div id="settings-success" class="hidden mt-4 p-3 bg-green-50 border border-green-100 text-green-700 text-sm rounded-lg flex items-center gap-2">
+                            <i class="ph ph-check-circle"></i> Settings saved successfully.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Global Error Modal -->
+    <div id="error-modal" class="fixed inset-0 z-50 bg-[#2D2D2D]/40 backdrop-blur-sm hidden items-center justify-center opacity-0 transition-opacity">
+        <div class="bg-white rounded-2xl p-8 max-w-sm w-full shadow-2xl transform scale-95 transition-transform border border-[#E5E0D8]">
+            <div class="flex items-center justify-center w-14 h-14 rounded-full bg-red-50 mb-5 mx-auto text-red-500">
+                <i class="ph ph-warning-circle text-3xl"></i>
+            </div>
+            <h3 class="text-xl font-serif-custom text-center text-[#2D2D2D] mb-2">Generation Failed</h3>
+            <p id="error-message" class="text-sm text-center text-[#5F5E5B] mb-8 leading-relaxed">Something went wrong while communicating with Kilo V1.</p>
+            <button onclick="closeError()" class="w-full py-3 bg-[#2D2D2D] text-white rounded-xl font-medium text-sm hover:bg-[#404040] transition-colors shadow-sm">Dismiss</button>
+        </div>
+    </div>
+
+    <script>
+        // --- API & State Management ---
+        const envApiKey = ""; // Platform injected key
+        let currentTab = 'explore';
+        let uploadedBase64Image = null;
+        let lastGeneratedDataUrl = null;
+
+        // Load saved API key on start
+        document.addEventListener("DOMContentLoaded", () => {
+            const savedKey = localStorage.getItem('kilo_api_key') || "";
+            document.getElementById('api-key-input').value = savedKey;
+        });
+
+        // Determine which key to use
+        function getEffectiveApiKey() {
+            const savedKey = localStorage.getItem('kilo_api_key');
+            return savedKey ? savedKey : envApiKey;
+        }
+
+        // --- Helper: Backoff Fetch ---
+        async function fetchWithRetry(url, options, maxRetries = 5) {
+            let delays = [1000, 2000, 4000, 8000, 16000];
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) {
+                        const errText = await response.text();
+                        throw new Error(`HTTP error! status: ${response.status} - ${errText}`);
+                    }
+                    return await response.json();
+                } catch (error) {
+                    if (i === maxRetries - 1) throw error;
+                    await new Promise(resolve => setTimeout(resolve, delays[i]));
+                }
+            }
+        }
+
+        // --- Navigation Logic ---
+        function switchTab(tabId) {
+            document.querySelectorAll('.nav-item').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            const activeBtn = document.getElementById(`nav-${tabId}`);
+            if (activeBtn) activeBtn.classList.add('active');
+
+            ['explore', 'create', 'edit', 'settings'].forEach(id => {
+                document.getElementById(`view-${id}`).classList.add('hidden');
+            });
+
+            document.getElementById(`view-${tabId}`).classList.remove('hidden');
+            currentTab = tabId;
+            document.getElementById('scroll-container').scrollTop = 0;
+        }
+
+        function handleGlobalEnter(e) {
+            if (e.key === 'Enter' && e.target.value.trim() !== '') {
+                const prompt = e.target.value;
+                switchTab('create');
+                document.getElementById('create-prompt').value = prompt;
+                e.target.value = ''; 
+                handleGenerateCreate();
+            }
+        }
+
+        function saveSettings() {
+            const key = document.getElementById('api-key-input').value.trim();
+            localStorage.setItem('kilo_api_key', key);
+            const successMsg = document.getElementById('settings-success');
+            successMsg.classList.remove('hidden');
+            setTimeout(() => successMsg.classList.add('hidden'), 3000);
+        }
+
+        function showError(msg) {
+            document.getElementById('error-message').innerText = msg;
+            const modal = document.getElementById('error-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                modal.querySelector('div').classList.remove('scale-95');
+            }, 10);
+        }
+
+        function closeError() {
+            const modal = document.getElementById('error-modal');
+            modal.classList.add('opacity-0');
+            modal.querySelector('div').classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }, 300);
+        }
+
+        async function improvePrompt(type) {
+            const promptInput = document.getElementById(`${type}-prompt`);
+            const originalText = promptInput.value.trim();
+            if (!originalText) {
+                showError("Please enter a basic idea first.");
+                return;
+            }
+
+            const btnIcon = document.getElementById(`${type}-improve-icon`);
+            btnIcon.className = "loader-spinner !w-[18px] !h-[18px] !border-t-[#D97757]";
+            promptInput.disabled = true;
+
+            try {
+                const effectiveKey = getEffectiveApiKey();
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${effectiveKey}`;
+                
+                const payload = {
+                    contents: [{ parts: [{ text: `You are an expert prompt engineer for Kilo V1. Enhance this prompt for maximum photographic realism. Output ONLY the enhanced text. Prompt: "${originalText}"` }] }]
+                };
+
+                const data = await fetchWithRetry(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const improvedText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (improvedText) promptInput.value = improvedText.trim();
+            } catch (err) {
+                showError("Failed to improve prompt.");
+            } finally {
+                btnIcon.className = "ph ph-sparkle text-lg";
+                promptInput.disabled = false;
+            }
+        }
+
+        async function handleGenerateCreate() {
+            const prompt = document.getElementById('create-prompt').value.trim();
+            if (!prompt) return;
+
+            const resultArea = document.getElementById('create-result-area');
+            const loader = document.getElementById('create-loader');
+            const outputImg = document.getElementById('create-output');
+            const saveBtn = document.getElementById('create-save-btn');
+            const dlBtn = document.getElementById('create-download-btn');
+
+            resultArea.classList.remove('hidden');
+            resultArea.classList.add('flex');
+            loader.classList.remove('hidden');
+            outputImg.classList.add('hidden');
+            saveBtn.classList.add('hidden');
+            dlBtn.classList.add('hidden');
+            lastGeneratedDataUrl = null;
+
+            try {
+                const effectiveKey = getEffectiveApiKey();
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${effectiveKey}`;
+                const payload = {
+                    instances: { prompt: prompt },
+                    parameters: { sampleCount: 1 }
+                };
+
+                const data = await fetchWithRetry(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (data.predictions?.[0]?.bytesBase64Encoded) {
+                    lastGeneratedDataUrl = `data:image/png;base64,${data.predictions[0].bytesBase64Encoded}`;
+                    outputImg.src = lastGeneratedDataUrl;
+                    outputImg.classList.remove('hidden');
+                    saveBtn.classList.remove('hidden');
+                    saveBtn.classList.add('flex');
+                    dlBtn.classList.remove('hidden');
+                    dlBtn.classList.add('flex');
+                }
+            } catch (err) {
+                showError("Kilo V1 encountered an issue generating this image.");
+            } finally {
+                loader.classList.add('hidden');
+            }
+        }
+
+        function handleImageUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                uploadedBase64Image = event.target.result;
+                document.getElementById('edit-preview-img').src = uploadedBase64Image;
+                document.getElementById('edit-preview-img').classList.remove('hidden');
+                document.getElementById('edit-remove-img').classList.remove('hidden');
+                document.getElementById('upload-placeholder').classList.add('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removeEditImage() {
+            uploadedBase64Image = null;
+            document.getElementById('edit-file-input').value = "";
+            document.getElementById('edit-preview-img').src = "";
+            document.getElementById('edit-preview-img').classList.add('hidden');
+            document.getElementById('edit-remove-img').classList.add('hidden');
+            document.getElementById('upload-placeholder').classList.remove('hidden');
+        }
+
+        async function handleGenerateEdit() {
+            const prompt = document.getElementById('edit-prompt').value.trim();
+            if (!prompt || !uploadedBase64Image) {
+                showError("Please upload an image and provide an edit prompt.");
+                return;
+            }
+
+            const resultArea = document.getElementById('edit-result-area');
+            const loader = document.getElementById('edit-loader');
+            const outputImg = document.getElementById('edit-output');
+            const saveBtn = document.getElementById('edit-save-btn');
+            const dlBtn = document.getElementById('edit-download-btn');
+
+            resultArea.classList.remove('hidden');
+            resultArea.classList.add('flex');
+            loader.classList.remove('hidden');
+            outputImg.classList.add('hidden');
+            saveBtn.classList.add('hidden');
+            dlBtn.classList.add('hidden');
+
+            try {
+                const effectiveKey = getEffectiveApiKey();
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image-preview:generateContent?key=${effectiveKey}`;
+                
+                const base64Data = uploadedBase64Image.split(',')[1];
+                let mimeType = uploadedBase64Image.split(';')[0].split(':')[1];
+                if(mimeType === 'image/jpeg') mimeType = 'image/png';
+
+                // Check for "recreate" intent
+                const isRecreate = /recreate|redo|entirely different/i.test(prompt);
+                const systemPrompt = isRecreate 
+                    ? "Generate a new image based on this prompt." 
+                    : "STRICTLY EDIT the provided image. Keep the original layout, composition, and subjects exactly the same, ONLY modifying the specific details mentioned in the prompt. Do not recreate a new scene.";
+
+                const payload = {
+                    contents: [{
+                        role: "user",
+                        parts: [
+                            { text: `${systemPrompt}\n\nUser Request: ${prompt}` },
+                            { inlineData: { mimeType: mimeType, data: base64Data } }
+                        ]
+                    }],
+                    generationConfig: { responseModalities: ['IMAGE'] }
+                };
+
+                const data = await fetchWithRetry(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const imgPart = data.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+                if (imgPart?.inlineData?.data) {
+                    lastGeneratedDataUrl = `data:${imgPart.inlineData.mimeType || 'image/png'};base64,${imgPart.inlineData.data}`;
+                    outputImg.src = lastGeneratedDataUrl;
+                    outputImg.classList.remove('hidden');
+                    saveBtn.classList.remove('hidden');
+                    saveBtn.classList.add('flex');
+                    dlBtn.classList.remove('hidden');
+                    dlBtn.classList.add('flex');
+                }
+            } catch (err) {
+                showError("Kilo V1 failed to process the image edits.");
+            } finally {
+                loader.classList.add('hidden');
+            }
+        }
+
+        function saveToGallery(source) {
+            if (!lastGeneratedDataUrl) return;
+            const grid = document.getElementById('gallery-grid');
+            const emptyState = document.getElementById('explore-empty-state');
+            if (emptyState) emptyState.classList.add('hidden');
+
+            const itemDiv = document.createElement('div');
+            itemDiv.className = 'masonry-item';
+            itemDiv.style.opacity = '0';
+            
+            const img = document.createElement('img');
+            img.src = lastGeneratedDataUrl;
+            itemDiv.appendChild(img);
+            
+            grid.insertBefore(itemDiv, grid.firstChild);
+            setTimeout(() => { 
+                itemDiv.style.transition = 'opacity 0.6s ease';
+                itemDiv.style.opacity = '1'; 
+            }, 50);
+
+            const btn = document.getElementById(`${source}-save-btn`);
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = '<i class="ph ph-check"></i> Saved!';
+            btn.classList.replace('text-[#D97757]', 'text-green-600');
+            setTimeout(() => {
+                btn.innerHTML = originalHTML;
+                btn.classList.replace('text-green-600', 'text-[#D97757]');
+            }, 2000);
+        }
+
+        function downloadImage(source) {
+            if (!lastGeneratedDataUrl) return;
+            const link = document.createElement('a');
+            link.href = lastGeneratedDataUrl;
+            link.download = `kest-ai-${Date.now()}.png`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        document.getElementById('scroll-container').addEventListener('scroll', (e) => {
+            const header = document.getElementById('main-header');
+            if (e.target.scrollTop > 10) {
+                header.classList.add('border-[#E5E0D8]', 'shadow-sm');
+            } else {
+                header.classList.remove('border-[#E5E0D8]', 'shadow-sm');
+            }
+        });
+    </script>
+</body>
+</html>
